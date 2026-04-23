@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SNAKE BATTLE</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;background:#04040e;overflow:hidden;}
+body{font-family:'Press Start 2P',monospace;display:flex;flex-direction:row;align-items:stretch;justify-content:center;}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 4px);}
+
+#left-panel{display:flex;flex-direction:column;align-items:center;width:205px;min-width:160px;padding:10px 7px;gap:8px;flex-shrink:0;overflow-y:auto;}
+#center{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;flex:1;padding:6px 3px 3px;min-width:0;}
+#right-panel{display:flex;flex-direction:column;align-items:center;width:205px;min-width:160px;padding:10px 7px;gap:8px;flex-shrink:0;overflow-y:auto;}
+
+h1{font-size:clamp(8px,1.1vw,15px);color:#00ffcc;letter-spacing:4px;text-align:center;
+  text-shadow:0 0 12px #00ffccaa;animation:glow 2s ease-in-out infinite;}
+@keyframes glow{0%,100%{text-shadow:0 0 10px #00ffccaa,0 0 26px #00ffcc33;}50%{text-shadow:0 0 22px #00ffccff,0 0 50px #00ffcc66;}}
+
+.pbox{background:rgba(0,255,204,.03);border:1px solid rgba(0,255,204,.09);border-radius:5px;padding:6px 8px;width:100%;display:flex;flex-direction:column;gap:4px;}
+.boxtitle{font-size:clamp(4px,.52vw,6px);color:#00ffcc66;letter-spacing:2px;text-align:center;margin-bottom:1px;}
+.hrow{display:flex;justify-content:space-between;font-size:clamp(4px,.55vw,7px);color:#444;}
+.hval{color:#ffe066;}
+.hlives{color:#ff6688;}
+
+#power-display{width:100%;background:#08081c;border:1px solid #ffffff0d;border-radius:5px;padding:4px 7px;
+  font-size:clamp(4px,.52vw,6px);text-align:center;min-height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.pwlabel{color:#fff;letter-spacing:1px;}
+.pwtrack{width:100%;height:3px;background:#ffffff0e;border-radius:2px;margin-top:2px;}
+.pwfill{height:100%;border-radius:2px;transition:width .1s;}
+
+/* Global leaderboard */
+#global-lb{width:100%;background:rgba(255,200,50,.02);border:1px solid rgba(255,200,50,.1);border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;}
+.glb-title{font-size:clamp(4px,.52vw,6px);color:#ffe06677;letter-spacing:2px;text-align:center;margin-bottom:1px;}
+.glb-row{display:flex;align-items:center;gap:4px;font-size:clamp(3px,.48vw,6px);padding:2px 3px;border-radius:2px;}
+.glb-row.glb-me{background:rgba(0,255,204,.06);}
+.glb-rank{width:12px;text-align:right;flex-shrink:0;color:#444;}
+.glb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.glb-score{color:#ffe066;flex-shrink:0;}
+.glb-diff{font-size:clamp(3px,.44vw,5px);flex-shrink:0;margin-left:2px;}
+
+/* Live leaderboard */
+#live-lb{width:100%;background:rgba(0,255,204,.02);border:1px solid rgba(0,255,204,.08);border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;}
+.llb-title{font-size:clamp(4px,.52vw,6px);color:#00ffcc55;letter-spacing:2px;text-align:center;margin-bottom:1px;}
+.llb-row{display:flex;align-items:center;gap:4px;font-size:clamp(3px,.48vw,6px);padding:2px 3px;border-radius:2px;}
+.llb-row.llb-me{background:rgba(0,255,204,.07);}
+.llb-rank{width:12px;text-align:right;flex-shrink:0;}
+.llb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.llb-score{color:#ffe066;flex-shrink:0;}
+.llb-dead{opacity:.3;text-decoration:line-through;}
+
+#diff-badge{font-size:clamp(4px,.55vw,6px);padding:2px 6px;border-radius:8px;text-align:center;border:1px solid;}
+
+.legend-row{display:flex;align-items:center;gap:4px;font-size:clamp(3px,.48vw,6px);}
+.lic{width:14px;text-align:center;font-size:clamp(6px,.75vw,10px);}
+.lpt{color:#ffe066;margin-left:auto;font-size:clamp(3px,.46vw,5px);}
+.ldesc{color:#555;font-size:clamp(3px,.46vw,5px);}
+
+/* ARENA */
+#arena-wrap{position:relative;flex-shrink:0;border-radius:4px;overflow:visible;}
+canvas{display:block;border-radius:2px;}
+#arena-border{position:absolute;inset:-3px;border-radius:5px;pointer-events:none;border:3px solid #ff2244;
+  animation:bpulse 1.8s ease-in-out infinite;}
+@keyframes bpulse{
+  0%,100%{box-shadow:0 0 10px #ff2244aa,0 0 24px #ff224444,inset 0 0 10px #ff224414;}
+  50%{box-shadow:0 0 22px #ff2244ff,0 0 48px #ff224488,inset 0 0 22px #ff224428;}}
+#arena-border.hc-border{border-color:#cc00ff;animation:hcbpulse 1.2s ease-in-out infinite;}
+@keyframes hcbpulse{
+  0%,100%{box-shadow:0 0 12px #cc00ffaa,0 0 26px #cc00ff44,inset 0 0 12px #cc00ff18;}
+  50%{box-shadow:0 0 28px #cc00ffff,0 0 55px #cc00ff88,inset 0 0 26px #cc00ff38;}}
+
+/* OVERLAY */
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;overflow-y:auto;background:rgba(4,4,14,.94);gap:8px;z-index:10;border-radius:2px;padding:14px 10px;}
+#overlay.hidden{display:none;}
+#overlay h2{font-size:clamp(9px,1.6vw,18px);color:#00ffcc;text-shadow:0 0 20px #00ffccaa;text-align:center;}
+#overlay p{font-size:clamp(4px,.6vw,7px);color:#555;text-align:center;line-height:2.1;max-width:92%;}
+.flash{color:#ffe066!important;animation:blink 1s step-start infinite;}
+@keyframes blink{50%{opacity:0;}}
+.statline{color:#ff4477!important;font-size:clamp(5px,.7vw,9px)!important;}
+
+/* Name input */
+#name-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:320px;}
+#name-label{font-size:clamp(5px,.65vw,7px);color:#00ffcc88;letter-spacing:2px;}
+#name-input{font-family:'Press Start 2P',monospace;font-size:clamp(6px,.8vw,10px);padding:6px 10px;
+  background:#0a0a1e;border:2px solid #00ffcc44;border-radius:5px;color:#00ffcc;text-align:center;
+  outline:none;width:100%;letter-spacing:2px;}
+#name-input:focus{border-color:#00ffccaa;}
+
+/* Diff grid */
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-width:460px;}
+.dbtn2{padding:7px 3px;border-radius:5px;border:2px solid;cursor:pointer;font-family:'Press Start 2P',monospace;
+  font-size:clamp(4px,.58vw,7px);text-align:center;line-height:1.5;transition:all .12s;background:transparent;}
+.dbtn2:hover{filter:brightness(1.3);}
+.dbtn2.sel{filter:brightness(1.4);transform:scale(1.04);}
+.dc-veryez  {color:#00ffcc;border-color:#00ffcc;}
+.dc-easy    {color:#44ff88;border-color:#44ff88;}
+.dc-medium  {color:#ffe066;border-color:#ffe066;}
+.dc-hard    {color:#ff8833;border-color:#ff8833;}
+.dc-extreme {color:#ff4455;border-color:#ff4455;}
+.dc-hardcore{color:#cc00ff;border-color:#cc00ff;grid-column:span 3;}
+
+.go-btn{padding:8px 22px;border-radius:5px;border:2px solid #00ffcc;color:#00ffcc;cursor:pointer;
+  font-family:'Press Start 2P',monospace;font-size:clamp(5px,.75vw,9px);background:rgba(0,255,204,.07);
+  transition:all .12s;margin-top:2px;}
+.go-btn:hover{background:rgba(0,255,204,.18);transform:scale(1.04);}
+
+/* D-PAD */
+#dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  width:clamp(80px,10.5vw,116px);height:clamp(80px,10.5vw,116px);gap:2px;user-select:none;flex-shrink:0;}
+.dbt{display:flex;align-items:center;justify-content:center;background:rgba(0,255,204,.06);
+  border:1px solid rgba(0,255,204,.15);border-radius:4px;font-size:clamp(8px,1.1vw,14px);cursor:pointer;color:#00ffcc66;}
+.dbt:active,.dbt.pressed{background:rgba(0,255,204,.17);color:#00ffcc;}
+.dbt.ctr{background:rgba(255,224,102,.04);border-color:rgba(255,224,102,.12);color:#ffe06644;font-size:clamp(4px,.55vw,6px);}
+.dbt.emp{background:transparent;border:none;pointer-events:none;}
+#bot-ctrl{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 0 2px;width:100%;}
+.hint{font-size:clamp(3px,.48vw,5px);color:#1e1e30;text-align:center;line-height:2.2;}
+</style>
+</head>
+<body>
+
+<!-- LEFT PANEL -->
+<div id="left-panel">
+  <h1>SNAKE<br>BATTLE</h1>
+  <div id="diff-badge" style="color:#00ffcc;border-color:#00ffcc">VERY EASY</div>
+
+  <div class="pbox">
+    <div class="boxtitle">STATS</div>
+    <div class="hrow">SCORE<span class="hval" id="score">0</span></div>
+    <div class="hrow">SIZE&nbsp;<span class="hval" id="size">15</span></div>
+    <div class="hrow">KILLS<span class="hval" id="kills">0</span></div>
+    <div class="hrow">LIVES<span class="hlives" id="lives">❤❤❤❤❤</span></div>
+    <div class="hrow">BEST&nbsp;<span class="hval" id="best">0</span></div>
+  </div>
+
+  <div id="power-display">
+    <span class="pwlabel" id="pw-label">NO POWER</span>
+    <div class="pwtrack" id="pw-wrap" style="display:none"><div class="pwfill" id="pw-bar" style="width:100%;background:#00ffcc"></div></div>
+  </div>
+
+  <div id="live-lb">
+    <div class="llb-title">THIS ROUND</div>
+    <div id="llb-rows"></div>
+  </div>
+
+  <div class="pbox">
+    <div class="boxtitle">FOOD</div>
+    <div class="legend-row"><span class="lic">🍎</span><span>Apple</span><span class="lpt">+1pt</span></div>
+    <div class="legend-row"><span class="lic">🍊</span><span>Orange</span><span class="lpt">+2pt</span></div>
+    <div class="legend-row"><span class="lic">🍇</span><span>Grape</span><span class="lpt">+3pt</span></div>
+    <div class="legend-row"><span class="lic">🍔</span><span>Burger</span><span class="lpt">+4pt</span></div>
+    <div class="legend-row"><span class="lic">🍕</span><span>Pizza</span><span class="lpt">+3pt</span></div>
+    <div class="legend-row"><span class="lic">🎂</span><span>Cake</span><span class="lpt">+5pt</span></div>
+    <div class="legend-row"><span class="lic">🍗</span><span>Chicken</span><span class="lpt">+1pt +2sz</span></div>
+    <div class="legend-row"><span class="lic">🍦</span><span>Ice Cream</span><span class="lpt">+1pt +3sz</span></div>
+    <div class="legend-row"><span class="lic">🍏</span><span>Mega Apple</span><span class="lpt">+5pt +5sz ea</span></div>
+  </div>
+</div>
+
+<!-- CENTER -->
+<div id="center">
+  <div id="arena-wrap">
+    <div id="arena-border"></div>
+    <canvas id="c"></canvas>
+    <div id="overlay">
+      <h2>SNAKE BATTLE</h2>
+      <div id="name-wrap">
+        <div id="name-label">YOUR NAME</div>
+        <input id="name-input" maxlength="10" placeholder="PLAYER" spellcheck="false" autocomplete="off"/>
+      </div>
+      <p style="color:#555;font-size:clamp(4px,.55vw,6px)">CHOOSE DIFFICULTY</p>
+      <div class="diff-grid">
+        <button class="dbtn2 dc-veryez sel" data-d="veryez">VERY EZ<br><span style="color:#555;font-size:.75em">+1 life/50s · 15 start sz · 5 lives</span></button>
+        <button class="dbtn2 dc-easy"    data-d="easy">EASY<br><span style="color:#555;font-size:.75em">2 lives · more food · slow AI</span></button>
+        <button class="dbtn2 dc-medium"  data-d="medium">MEDIUM<br><span style="color:#555;font-size:.75em">1 life · balanced</span></button>
+        <button class="dbtn2 dc-hard"    data-d="hard">HARD<br><span style="color:#555;font-size:.75em">1 life · smart AI</span></button>
+        <button class="dbtn2 dc-extreme" data-d="extreme">EXTREME<br><span style="color:#555;font-size:.75em">0 lives · very smart</span></button>
+        <button class="dbtn2 dc-hardcore" data-d="hardcore">☠ HARDCORE ☠<br><span style="color:#666;font-size:.75em">0 lives · border kills · AI equal size wins · bots start sz 5</span></button>
+      </div>
+      <button class="go-btn" id="start-btn">▶ START</button>
+    </div>
+  </div>
+  <div id="bot-ctrl">
+    <div id="dpad">
+      <div class="dbt emp"></div><div class="dbt" id="btn-up">▲</div><div class="dbt emp"></div>
+      <div class="dbt" id="btn-left">◀</div><div class="dbt ctr" id="btn-pause">II</div><div class="dbt" id="btn-right">▶</div>
+      <div class="dbt emp"></div><div class="dbt" id="btn-down">▼</div><div class="dbt emp"></div>
+    </div>
+    <div class="hint">WASD / ARROWS<br>SPACE = PAUSE</div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="right-panel">
+  <div id="global-lb">
+    <div class="glb-title">🏆 ALL-TIME LEADERS</div>
+    <div id="glb-rows"></div>
+  </div>
+
+  <div class="pbox">
+    <div class="boxtitle">POWERUPS · 5s</div>
+    <div class="legend-row"><span class="lic">🛡</span><span class="ldesc">Shield – immortal, can't kill</span></div>
+    <div class="legend-row"><span class="lic">💀</span><span class="ldesc">Killer – instant kill all</span></div>
+    <div class="legend-row"><span class="lic">⚡</span><span class="ldesc">Speed – 50% faster</span></div>
+    <div class="legend-row"><span class="lic">🌀</span><span class="ldesc">Portal – teleport pair</span></div>
+    <div class="legend-row"><span class="lic">🧲</span><span class="ldesc">Magnet – pulls food</span></div>
+  </div>
+
+  <div class="pbox">
+    <div class="boxtitle">RULES</div>
+    <div style="font-size:clamp(3px,.46vw,5px);color:#444;line-height:2;">
+      • Hit wall = -50% mass, no bounce<br>
+      • Very Easy: wall = -1 mass only<br>
+      • Hardcore: wall = instant death<br>
+      • Shield = can't kill or be killed<br>
+      • Player never self-kills<br>
+      • AI respawn = 2s immune shield<br>
+      • AI die = score resets to 0<br>
+      • Mega Apple: 4-block object<br>
+      • Each mega block = +5pt +5sz<br>
+      • 10% chance to spawn / 5s
+    </div>
+  </div>
+
+  <div class="pbox" id="diff-info-box">
+    <div class="boxtitle">CURRENT DIFFICULTY</div>
+    <div id="diff-info" style="font-size:clamp(3px,.46vw,5px);color:#555;line-height:1.9;"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DIFFICULTY CONFIGS
+// ═══════════════════════════════════════════════════════════════════
+const DIFFS={
+  veryez:  {label:'VERY EZ',  color:'#00ffcc', startLives:5, startSize:15, foodCap:65, foodInit:22,
+             aiChase:.05, aiNoise:35, aiSkipExtra:2, tieKillsPlayer:false, borderKills:false,
+             lifeRegen:true, lifeRegenSec:50, aiStartSize:[1,5],
+             desc:'5 lives · +1 life every 50s · start size 15 · very slow AI · border = -1 mass'},
+  easy:    {label:'EASY',     color:'#44ff88', startLives:2, startSize:null, foodCap:55, foodInit:18,
+             aiChase:.08, aiNoise:28, aiSkipExtra:1, tieKillsPlayer:false, borderKills:false,
+             lifeRegen:false, aiStartSize:[1,5],
+             desc:'2 lives · more food · 50% slower AI reaction · random start size 1-5'},
+  medium:  {label:'MEDIUM',   color:'#ffe066', startLives:1, startSize:null, foodCap:42, foodInit:14,
+             aiChase:.18, aiNoise:18, aiSkipExtra:0, tieKillsPlayer:false, borderKills:false,
+             lifeRegen:false, aiStartSize:[1,5],
+             desc:'1 life · balanced AI · random start size 1-5'},
+  hard:    {label:'HARD',     color:'#ff8833', startLives:1, startSize:null, foodCap:38, foodInit:12,
+             aiChase:.30, aiNoise:10, aiSkipExtra:0, tieKillsPlayer:false, borderKills:false,
+             lifeRegen:false, aiStartSize:[1,5],
+             desc:'1 life · smart AI · aggressive chasing'},
+  extreme: {label:'EXTREME',  color:'#ff4455', startLives:0, startSize:null, foodCap:35, foodInit:12,
+             aiChase:.45, aiNoise:5,  aiSkipExtra:0, tieKillsPlayer:false, borderKills:false,
+             lifeRegen:false, aiStartSize:[1,5],
+             desc:'0 lives · very smart AI · hunts you down'},
+  hardcore:{label:'HARDCORE', color:'#cc00ff', startLives:0, startSize:4,   foodCap:32, foodInit:12,
+             aiChase:.60, aiNoise:2,  aiSkipExtra:0, tieKillsPlayer:true,  borderKills:true,
+             lifeRegen:false, aiStartSize:[5,5],
+             desc:'0 lives · border = instant death · AI wins on equal size · bots start size 5'},
+};
+let curDiff='veryez', dcfg=DIFFS.veryez;
+let playerName='PLAYER';
+
+// ═══════════════════════════════════════════════════════════════════
+// CANVAS
+// ═══════════════════════════════════════════════════════════════════
+const COLS=40, ROWS=33;
+function calcCell(){
+  return Math.max(6,Math.min(Math.floor(Math.max(180,window.innerWidth-430)/COLS),
+    Math.floor(Math.max(180,window.innerHeight-108)/ROWS),28));
+}
+const canvas=document.getElementById('c'), ctx=canvas.getContext('2d');
+let CELL=calcCell(), W=COLS*CELL, H=ROWS*CELL;
+canvas.width=W; canvas.height=H;
+window.addEventListener('resize',()=>{CELL=calcCell();W=COLS*CELL;H=ROWS*CELL;canvas.width=W;canvas.height=H;if(state!=='playing'&&state!=='paused')draw();});
+
+// ═══════════════════════════════════════════════════════════════════
+// DOM REFS
+// ═══════════════════════════════════════════════════════════════════
+const overlayEl=document.getElementById('overlay');
+const scoreEl=document.getElementById('score'),sizeEl=document.getElementById('size');
+const killsEl=document.getElementById('kills'),livesEl=document.getElementById('lives'),bestEl=document.getElementById('best');
+const pwLabel=document.getElementById('pw-label'),pwBar=document.getElementById('pw-bar'),pwWrap=document.getElementById('pw-wrap');
+const llbRows=document.getElementById('llb-rows'),glbRows=document.getElementById('glb-rows');
+const diffBadge=document.getElementById('diff-badge'),diffInfo=document.getElementById('diff-info');
+const nameInput=document.getElementById('name-input');
+const arenaBorder=document.getElementById('arena-border');
+
+// ═══════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════════
+const TICK=95, AI_BASE_SKIP=2;
+const IMMORTAL_T=Math.round(2000/TICK);
+const PW_T=Math.round(5000/TICK);          // 5s powerups
+const AI_RESPAWN_SHIELD=Math.round(2000/TICK);
+const INIT_LEN=4, MAGNET_R=6;
+const MEGA_APPLE_INTERVAL=Math.round(5000/TICK); // every 5s check
+const MEGA_APPLE_CHANCE=0.10;  // 10%
+let tickCount=0, megaAppleTimer=0;
+let lifeRegenTimer=0;
+
+// ═══════════════════════════════════════════════════════════════════
+// FOOD TYPES
+// ═══════════════════════════════════════════════════════════════════
+const FOODS=[
+  {type:'apple',   icon:'🍎',pts:1,grow:0, weight:36},
+  {type:'orange',  icon:'🍊',pts:2,grow:0, weight:22},
+  {type:'grape',   icon:'🍇',pts:3,grow:0, weight:15},
+  {type:'burger',  icon:'🍔',pts:4,grow:0, weight:8},
+  {type:'pizza',   icon:'🍕',pts:3,grow:0, weight:11},
+  {type:'cake',    icon:'🎂',pts:5,grow:0, weight:4},
+  {type:'chicken', icon:'🍗',pts:1,grow:2, weight:9},
+  {type:'icecream',icon:'🍦',pts:1,grow:3, weight:5},
+];
+const FOOD_W=FOODS.reduce((s,f)=>s+f.weight,0);
+function pickFood(){let r=Math.random()*FOOD_W;for(const f of FOODS){r-=f.weight;if(r<=0)return f;}return FOODS[0];}
+
+// ═══════════════════════════════════════════════════════════════════
+// POWERUP TYPES
+// ═══════════════════════════════════════════════════════════════════
+const PU_TYPES={
+  shield:{color:'#44aaff',glow:'#88ccff',icon:'🛡',label:'SHIELD', dur:PW_T},
+  killer:{color:'#ff3300',glow:'#ff8844',icon:'💀',label:'KILLER', dur:PW_T},
+  speed: {color:'#ffee00',glow:'#ffff88',icon:'⚡',label:'SPEED',  dur:PW_T},
+  portal:{color:'#cc44ff',glow:'#ee88ff',icon:'🌀',label:'PORTAL', dur:0},
+  magnet:{color:'#00ffcc',glow:'#88ffee',icon:'🧲',label:'MAGNET', dur:PW_T},
+};
+const PU_KEYS=Object.keys(PU_TYPES);
+const PU_MIN=Math.round(6000/TICK), PU_MAX=Math.round(13000/TICK);
+let nextPUSpawn=0;
+
+// ═══════════════════════════════════════════════════════════════════
+// AI DEFINITIONS
+// ═══════════════════════════════════════════════════════════════════
+const AI_DEFS=[
+  {head:'#ff4455',body:'#cc2233',dark:'#661018',name:'REX'},
+  {head:'#ffaa00',body:'#dd7700',dark:'#884400',name:'ZAP'},
+  {head:'#bb44ff',body:'#8822cc',dark:'#441188',name:'ORB'},
+  {head:'#00aaff',body:'#0077cc',dark:'#004488',name:'VEX'},
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// GLOBAL LEADERBOARD (persists in localStorage)
+// ═══════════════════════════════════════════════════════════════════
+function loadGlobalLB(){
+  try{return JSON.parse(localStorage.getItem('snakeLB')||'[]');}catch{return [];}
+}
+function saveGlobalLB(arr){
+  try{localStorage.setItem('snakeLB',JSON.stringify(arr));}catch{}
+}
+function submitToGlobalLB(name,score,diff){
+  const lb=loadGlobalLB();
+  // Check if same name+diff exists with higher score
+  const idx=lb.findIndex(e=>e.name===name&&e.diff===diff);
+  if(idx>=0){if(score>lb[idx].score)lb[idx].score=score;}
+  else lb.push({name,score,diff});
+  lb.sort((a,b)=>b.score-a.score);
+  saveGlobalLB(lb.slice(0,50));
+  renderGlobalLB(name);
+}
+function renderGlobalLB(highlightName){
+  const lb=loadGlobalLB().slice(0,15);
+  const diffColors={veryez:'#00ffcc',easy:'#44ff88',medium:'#ffe066',hard:'#ff8833',extreme:'#ff4455',hardcore:'#cc00ff'};
+  glbRows.innerHTML=lb.map((e,i)=>`
+    <div class="glb-row ${e.name===highlightName?'glb-me':''}">
+      <span class="glb-rank" style="color:${i===0?'#ffe066':i===1?'#aaa':i===2?'#cc7744':'#333'}">${i+1}</span>
+      <span class="glb-name" style="color:${e.name===highlightName?'#00ffcc':'#888'}">${e.name}</span>
+      <span class="glb-score">${e.score}</span>
+      <span class="glb-diff" style="color:${diffColors[e.diff]||'#666'}">${(DIFFS[e.diff]||{label:e.diff}).label.slice(0,4)}</span>
+    </div>`).join('') || '<div style="color:#333;font-size:5px;text-align:center;padding:4px">No records yet</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════════════════════
+let player,ais,foods,powerups,megaApples,particles,state='idle',loopId,kills=0,best=0,extraLives=0;
+
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mdist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+
+function allCells(){
+  const c=[];
+  if(player)player.body.forEach(s=>c.push(s));
+  if(ais)ais.forEach(ai=>ai.alive&&ai.body.forEach(s=>c.push(s)));
+  if(foods)foods.forEach(f=>c.push(f));
+  if(powerups)powerups.forEach(p=>c.push(p));
+  if(megaApples)megaApples.forEach(m=>m.blocks.forEach(b=>c.push(b)));
+  return c;
+}
+function freeCell(){
+  let p,t=0,occ=allCells();
+  do{p={x:rnd(1,COLS-2),y:rnd(1,ROWS-2)};t++;}
+  while(t<500&&occ.some(o=>o.x===p.x&&o.y===p.y));
+  return p;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+function makePows(){return{immortal:0,pw_shield:0,pw_killer:0,pw_speed:0,pw_magnet:0,respawnShield:0};}
+
+function initGame(){
+  foods=[];particles=[];powerups=[];megaApples=[];kills=0;tickCount=0;megaAppleTimer=0;lifeRegenTimer=0;
+  killsEl.textContent=0;
+  nextPUSpawn=PU_MIN+rnd(0,PU_MAX-PU_MIN);
+  extraLives=dcfg.startLives;
+  updateLivesHud();
+
+  // Player start size
+  let pSz=dcfg.startSize!==null?dcfg.startSize:rnd(1,5);
+  pSz=Math.max(1,pSz);
+  const px=rnd(5,COLS-6),py=rnd(5,ROWS-6);
+  player={
+    body:Array.from({length:pSz},(_,i)=>({x:Math.max(0,px-i),y:py})),
+    dir:{x:1,y:0},nextDir:{x:1,y:0},
+    score:0,alive:true,eatAnim:0,name:playerName,
+    ...makePows(),immortal:IMMORTAL_T,
+  };
+
+  ais=AI_DEFS.map(def=>{
+    const [sMin,sMax]=dcfg.aiStartSize;
+    const aiSz=rnd(sMin,sMax);
+    const ax=rnd(3,COLS-4),ay=rnd(3,ROWS-4);
+    return{
+      body:Array.from({length:aiSz},(_,i)=>({x:Math.max(0,ax-i),y:ay})),
+      dir:{x:1,y:0},col:def,name:def.name,score:0,
+      alive:true,respawn:0,eatAnim:0,...makePows()
+    };
+  });
+
+  for(let i=0;i<dcfg.foodInit;i++)spawnFood();
+  scoreEl.textContent=0;sizeEl.textContent=pSz;
+  updateLiveLB();
+}
+
+function updateLivesHud(){
+  const c=Math.max(0,extraLives);
+  livesEl.textContent=c>0?'❤'.repeat(Math.min(c,8)):curDiff==='hardcore'?'☠':'—';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FOOD
+// ═══════════════════════════════════════════════════════════════════
+function spawnFood(fx,fy){
+  if(foods.length>=dcfg.foodCap)return;
+  let p;
+  if(fx!==undefined)p={x:clamp(fx+rnd(-3,3),0,COLS-1),y:clamp(fy+rnd(-3,3),0,ROWS-1)};
+  else p=freeCell();
+  const ft=pickFood();
+  Object.assign(p,ft,{bob:Math.random()*Math.PI*2});
+  foods.push(p);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MEGA APPLE (4 connected blocks)
+// ═══════════════════════════════════════════════════════════════════
+function trySpawnMegaApple(){
+  if(Math.random()>MEGA_APPLE_CHANCE)return;
+  if(megaApples.length>=2)return; // max 2 on field
+  // Find anchor position with 4 spaces in L/T shape
+  const anchor=freeCell();
+  const shapes=[
+    [{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:3,y:0}],  // horizontal line
+    [{x:0,y:0},{x:0,y:1},{x:0,y:2},{x:0,y:3}],  // vertical line
+    [{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}],  // 2x2 square
+    [{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:1,y:1}],  // T shape
+  ];
+  const shape=shapes[rnd(0,shapes.length-1)];
+  const occ=allCells();
+  const blocks=shape.map(o=>({x:clamp(anchor.x+o.x,0,COLS-1),y:clamp(anchor.y+o.y,0,ROWS-1)}));
+  // Check no overlap
+  if(blocks.some(b=>occ.some(o=>o.x===b.x&&o.y===b.y)))return;
+  megaApples.push({blocks,bob:Math.random()*Math.PI*2,age:0});
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// POWERUP
+// ═══════════════════════════════════════════════════════════════════
+function spawnPowerup(){
+  const type=PU_KEYS[rnd(0,PU_KEYS.length-1)];
+  if(type==='portal'){
+    const p1=freeCell(),p2=freeCell();
+    p1.type='portal';p1.pair=p2;p1.bob=Math.random()*Math.PI*2;p1.age=0;
+    p2.type='portal';p2.pair=p1;p2.bob=Math.random()*Math.PI*2;p2.age=0;
+    powerups.push(p1,p2);
+  }else{const p=freeCell();p.type=type;p.bob=Math.random()*Math.PI*2;p.age=0;powerups.push(p);}
+  nextPUSpawn=tickCount+PU_MIN+rnd(0,PU_MAX-PU_MIN);
+}
+
+function applyPowerup(snake,isPlayer,type,pairPortal){
+  const def=PU_TYPES[type];
+  burst(snake.body[0].x,snake.body[0].y,def.color,14);
+  if(type==='portal'){
+    if(pairPortal){
+      const dx=pairPortal.x-snake.body[0].x,dy=pairPortal.y-snake.body[0].y;
+      snake.body=snake.body.map(s=>({x:clamp(s.x+dx,0,COLS-1),y:clamp(s.y+dy,0,ROWS-1)}));
+      powerups=powerups.filter(p=>p!==pairPortal&&p.pair!==pairPortal);
+    }return;
+  }
+  if(type==='shield')snake.pw_shield=def.dur;
+  if(type==='killer')snake.pw_killer=def.dur;
+  if(type==='speed') snake.pw_speed=def.dur;
+  if(type==='magnet')snake.pw_magnet=def.dur;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAGNET
+// ═══════════════════════════════════════════════════════════════════
+function applyMagnet(snake){
+  if(!snake.pw_magnet)return;
+  const head=snake.body[0];
+  foods.forEach(f=>{
+    const d=mdist(f,head);
+    if(d<1||d>MAGNET_R)return;
+    if(Math.abs(head.x-f.x)>=Math.abs(head.y-f.y))f.x=clamp(f.x+Math.sign(head.x-f.x),0,COLS-1);
+    else f.y=clamp(f.y+Math.sign(head.y-f.y),0,ROWS-1);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AI BRAIN
+// ═══════════════════════════════════════════════════════════════════
+function aiThink(ai){
+  if(!ai.alive)return;
+  const head=ai.body[0];
+  const DIRS=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  const valid=DIRS.filter(d=>!(d.x===-ai.dir.x&&d.y===-ai.dir.y));
+
+  let target=null;
+  const canChase=player.alive&&!isShielded(player,true)&&
+    ai.body.length>player.body.length*(dcfg.tieKillsPlayer?.88:.92)&&Math.random()<dcfg.aiChase;
+  if(canChase){target=player.body[0];}
+  else{
+    let bd=Infinity;
+    const cands=[...foods,...powerups,...megaApples.flatMap(m=>m.blocks.map(b=>({...b,pts:5,grow:5})))];
+    cands.forEach(a=>{
+      const bonus=(a.type==='magnet'?3:a.type==='killer'?5:a.type==='speed'?2:0)+(a.grow||0)*.5+(a.pts||0)*.3;
+      const d=mdist(a,head)-bonus;
+      if(d<bd){bd=d;target=a;}
+    });
+  }
+
+  function scoreDir(d){
+    const nx=head.x+d.x,ny=head.y+d.y;
+    if(nx<0||nx>=COLS||ny<0||ny>=ROWS)return dcfg.borderKills?-9999:-1000+rnd(0,300);
+    for(let i=2;i<ai.body.length;i++)if(ai.body[i].x===nx&&ai.body[i].y===ny)return -8000;
+    for(const o of ais){
+      if(o===ai||!o.alive)continue;
+      for(let i=1;i<o.body.length;i++)if(o.body[i].x===nx&&o.body[i].y===ny)return -700;
+    }
+    if(player.alive)for(let i=1;i<player.body.length;i++)if(player.body[i].x===nx&&player.body[i].y===ny)return -700;
+    let s=0;
+    if(target)s-=mdist({x:nx,y:ny},target)*9;
+    s-=(Math.abs(nx-COLS/2)+Math.abs(ny-ROWS/2))*.22;
+    s+=Math.random()*dcfg.aiNoise;
+    return s;
+  }
+  const bst=valid.reduce((b,d)=>{const s=scoreDir(d);return s>b.s?{d,s}:b;},{d:valid[0],s:-Infinity});
+  ai.dir=bst.d;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PARTICLES
+// ═══════════════════════════════════════════════════════════════════
+function burst(x,y,color,n=10){
+  for(let i=0;i<n;i++){
+    const a=(Math.PI*2/n)*i+Math.random()*.6,sp=1.4+Math.random()*2.8;
+    particles.push({x:x*CELL+CELL/2,y:y*CELL+CELL/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      life:1,dec:.032+Math.random()*.04,r:2+Math.random()*3,color});
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+function isShielded(s,isP){return s.pw_shield>0||(isP&&s.immortal>0)||s.respawnShield>0;}
+function isKiller(s){return s.pw_killer>0;}
+function tickPows(s){
+  if(s.immortal>0)s.immortal--;if(s.pw_shield>0)s.pw_shield--;
+  if(s.pw_killer>0)s.pw_killer--;if(s.pw_speed>0)s.pw_speed--;
+  if(s.pw_magnet>0)s.pw_magnet--;if(s.respawnShield>0)s.respawnShield--;
+}
+function getActivePow(s,isP){
+  if(s.pw_killer>0)return{label:'💀 KILLER',color:'#ff4400',t:s.pw_killer,max:PW_T};
+  if(s.pw_magnet>0)return{label:'🧲 MAGNET',color:'#00ffcc',t:s.pw_magnet,max:PW_T};
+  if(s.pw_speed>0) return{label:'⚡ SPEED', color:'#ffee00',t:s.pw_speed, max:PW_T};
+  if(s.pw_shield>0)return{label:'🛡 SHIELD',color:'#44aaff',t:s.pw_shield,max:PW_T};
+  if(isP&&s.immortal>0)return{label:'⭐ SPAWN SHIELD',color:'#ffe066',t:s.immortal,max:IMMORTAL_T};
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LEADERBOARD (live round)
+// ═══════════════════════════════════════════════════════════════════
+function updateLiveLB(){
+  const entries=[];
+  if(player)entries.push({name:playerName,score:player.score,isMe:true,col:'#00ffcc',alive:player.alive});
+  if(ais)ais.forEach(ai=>{if(ai)entries.push({name:ai.name,score:ai.score||0,isMe:false,col:ai.col.head,alive:ai.alive});});
+  entries.sort((a,b)=>b.score-a.score);
+  llbRows.innerHTML=entries.map((e,i)=>`
+    <div class="llb-row ${e.isMe?'llb-me':''} ${!e.alive&&!e.isMe?'llb-dead':''}">
+      <span class="llb-rank" style="color:${i===0?'#ffe066':i===1?'#aaa':i===2?'#cc7744':'#333'}">${i+1}</span>
+      <span class="llb-name" style="color:${e.col}">${e.name}</span>
+      <span class="llb-score">${e.score}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STEP
+// ═══════════════════════════════════════════════════════════════════
+function step(){
+  if(state!=='playing')return;
+  tickCount++;
+  if(tickCount>=nextPUSpawn)spawnPowerup();
+
+  // Mega apple check every MEGA_APPLE_INTERVAL ticks
+  megaAppleTimer++;
+  if(megaAppleTimer>=MEGA_APPLE_INTERVAL){megaAppleTimer=0;trySpawnMegaApple();}
+
+  // Life regen for Very Easy
+  if(dcfg.lifeRegen){
+    lifeRegenTimer++;
+    if(lifeRegenTimer>=Math.round(dcfg.lifeRegenSec*1000/TICK)){
+      lifeRegenTimer=0;extraLives++;updateLivesHud();
+    }
+  }
+
+  // AI movement (easy gets extra skip)
+  const aiSkip=AI_BASE_SKIP+(dcfg.aiSkipExtra||0);
+  const aiTurn=(tickCount%aiSkip===0);
+  if(aiTurn)ais.forEach(ai=>{if(ai.alive)aiThink(ai);});
+  ais.forEach(ai=>{if(!ai.alive&&--ai.respawn<=0)respawnAI(ai);});
+
+  if(player.alive){move(player,true);if(player.pw_speed>0&&player.alive)move(player,true);}
+  if(aiTurn)ais.forEach(ai=>{if(!ai.alive)return;move(ai,false);if(ai.pw_speed>0&&ai.alive)move(ai,false);});
+
+  applyMagnet(player);
+  ais.forEach(ai=>{if(ai.alive)applyMagnet(ai);});
+  tickPows(player);ais.forEach(ai=>tickPows(ai));
+
+  // Age powerups
+  powerups=powerups.filter(p=>{p.age++;p.bob=(p.bob||0)+.09;return p.age<Math.round(14000/TICK);});
+  // Age mega apples (expire after 30s)
+  megaApples=megaApples.filter(m=>{m.bob=(m.bob||0)+.055;m.age++;return m.age<Math.round(30000/TICK);});
+  foods.forEach(f=>f.bob=(f.bob||0)+.06);
+  particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.09;p.vx*=.94;p.vy*=.94;p.life-=p.dec;return p.life>0;});
+  if(player.eatAnim>0)player.eatAnim--;
+  ais.forEach(ai=>{if(ai.eatAnim>0)ai.eatAnim--;});
+
+  // HUD power bar
+  const ap=getActivePow(player,true);
+  if(ap){pwLabel.textContent=ap.label;pwLabel.style.color=ap.color;pwWrap.style.display='block';pwBar.style.width=(ap.t/ap.max*100)+'%';pwBar.style.background=ap.color;}
+  else{pwLabel.textContent='NO POWER';pwLabel.style.color='#333';pwWrap.style.display='none';}
+
+  updateLiveLB();
+  draw();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// WALL / BORDER HANDLING
+// ═══════════════════════════════════════════════════════════════════
+function wallHit(snake,isPlayer){
+  if(dcfg.borderKills){
+    if(isPlayer)killPlayer();else killAI(snake,null);
+    return true;
+  }
+  const clampedX=clamp(snake.body[0].x+snake.dir.x,0,COLS-1);
+  const clampedY=clamp(snake.body[0].y+snake.dir.y,0,ROWS-1);
+  if(curDiff==='veryez'){
+    if(snake.body.length>1){const d=snake.body.splice(snake.body.length-1,1);d.forEach(s=>spawnFood(s.x,s.y));}
+  }else{
+    const keep=Math.max(1,Math.floor(snake.body.length*.5));
+    const dropped=snake.body.splice(keep);dropped.forEach(s=>spawnFood(s.x,s.y));
+  }
+  burst(snake.body[0].x,snake.body[0].y,'#ff2244',6);
+  if(isPlayer)sizeEl.textContent=snake.body.length;
+  snake.body.unshift({x:clampedX,y:clampedY});
+  snake.body.pop();
+  return false;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MOVE
+// ═══════════════════════════════════════════════════════════════════
+function move(snake,isPlayer){
+  if(!snake.alive)return;
+  if(isPlayer)snake.dir=snake.nextDir;
+  const hx=snake.body[0].x+snake.dir.x,hy=snake.body[0].y+snake.dir.y;
+
+  if(hx<0||hx>=COLS||hy<0||hy>=ROWS){wallHit(snake,isPlayer);return;}
+
+  const shield=isShielded(snake,isPlayer),killer=isKiller(snake);
+
+  if(isPlayer){
+    if(!shield){
+      for(const ai of ais){
+        if(!ai.alive)continue;
+        if(ai.body[0].x===hx&&ai.body[0].y===hy){
+          const as=isShielded(ai,false);
+          if(as){/* both blocked */}
+          else if(killer||snake.body.length>ai.body.length)killAI(ai,snake);
+          else if(snake.body.length===ai.body.length&&!dcfg.tieKillsPlayer)killAI(ai,snake);
+          else{killPlayer();return;}
+        }
+      }
+      if(!killer){
+        for(const ai of ais){
+          if(!ai.alive)continue;
+          for(let i=1;i<ai.body.length;i++)if(ai.body[i].x===hx&&ai.body[i].y===hy){killPlayer();return;}
+        }
+      }else{
+        for(const ai of ais){if(!ai.alive)continue;if(!isShielded(ai,false)&&ai.body.some(s=>s.x===hx&&s.y===hy))killAI(ai,snake);}
+      }
+      // Player never self-kills (removed)
+    }
+  }else{
+    const as=isShielded(snake,false);
+    if(!as){
+      if(player.alive&&player.body[0].x===hx&&player.body[0].y===hy){
+        const ps=isShielded(player,true),pk=isKiller(player);
+        if(ps){/* blocked */}
+        else if(pk){killAI(snake,player);return;}
+        else if(killer||snake.body.length>player.body.length)killAI(snake,player);
+        else if(snake.body.length===player.body.length&&dcfg.tieKillsPlayer){killPlayer();}
+        else if(snake.body.length===player.body.length&&!dcfg.tieKillsPlayer){killAI(snake,player);}
+        else{killPlayer();}
+      }
+      if(player.alive&&!killer){
+        for(let i=1;i<player.body.length;i++)if(player.body[i].x===hx&&player.body[i].y===hy){
+          if(isKiller(player)){killAI(snake,null);return;}
+          if(!isShielded(player,true))killAI(snake,null);
+          return;
+        }
+      }else if(killer&&player.alive&&!isShielded(player,true)&&!isKiller(player)){
+        if(player.body.some(s=>s.x===hx&&s.y===hy))killPlayer();
+      }
+      for(const o of ais){
+        if(o===snake||!o.alive)continue;const os=isShielded(o,false);
+        if(o.body[0].x===hx&&o.body[0].y===hy){
+          if(os){/*blocked*/}else if(killer||snake.body.length>=o.body.length)killAI(o,snake);
+          else{killAI(snake,o);return;}
+        }
+        if(!killer&&!os)for(let i=1;i<o.body.length;i++)if(o.body[i].x===hx&&o.body[i].y===hy){killAI(snake,null);return;}
+        else if(killer&&!os&&o.body.some(s=>s.x===hx&&s.y===hy))killAI(o,snake);
+      }
+      if(!killer)for(let i=1;i<snake.body.length;i++)if(snake.body[i].x===hx&&snake.body[i].y===hy){killAI(snake,null);return;}
+    }
+  }
+
+  snake.body.unshift({x:hx,y:hy});
+
+  // Regular food
+  const fi=foods.findIndex(f=>f.x===hx&&f.y===hy);
+  if(fi!==-1){
+    const food=foods[fi];foods.splice(fi,1);snake.eatAnim=10;
+    burst(hx,hy,isPlayer?'#00ffcc':(snake.col?.head||'#ffaa00'),6);
+    eatFood(snake,isPlayer,food.pts,food.grow||0);
+    if(foods.length<8)spawnFood();
+  }else{snake.body.pop();}
+
+  // Mega apple check
+  for(let mi=megaApples.length-1;mi>=0;mi--){
+    const ma=megaApples[mi];
+    const bi=ma.blocks.findIndex(b=>b.x===hx&&b.y===hy);
+    if(bi!==-1){
+      burst(hx,hy,'#44ff88',10);
+      eatFood(snake,isPlayer,5,5);
+      ma.blocks.splice(bi,1);
+      if(ma.blocks.length===0)megaApples.splice(mi,1);
+      break;
+    }
+  }
+
+  // Powerup
+  const pi=powerups.findIndex(p=>p.x===hx&&p.y===hy);
+  if(pi!==-1){
+    const pu=powerups[pi];
+    if(pu.type!=='portal')powerups.splice(pi,1);
+    applyPowerup(snake,isPlayer,pu.type,pu.pair||null);
+  }
+}
+
+function eatFood(snake,isPlayer,pts,grow){
+  if(isPlayer){
+    snake.score+=pts;scoreEl.textContent=snake.score;sizeEl.textContent=snake.body.length;
+    if(snake.score>best){best=snake.score;bestEl.textContent=best;}
+  }else{snake.score=(snake.score||0)+pts;}
+  for(let g=0;g<grow;g++){const t=snake.body[snake.body.length-1];snake.body.push({x:t.x,y:t.y});}
+  if(isPlayer)sizeEl.textContent=snake.body.length;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// KILL
+// ═══════════════════════════════════════════════════════════════════
+function killPlayer(){
+  if(!player.alive)return;
+  if(extraLives>0){
+    extraLives--;updateLivesHud();
+    burst(player.body[0].x,player.body[0].y,'#ff4477',14);
+    const px=rnd(5,COLS-6),py=rnd(5,ROWS-6);
+    const keep=curDiff==='hardcore'?INIT_LEN:Math.max(1,Math.floor(player.body.length*.5));
+    player.body=Array.from({length:keep},(_,i)=>({x:Math.max(0,px-i),y:py}));
+    player.dir={x:1,y:0};player.nextDir={x:1,y:0};player.immortal=IMMORTAL_T;
+    sizeEl.textContent=player.body.length;
+    return;
+  }
+  player.alive=false;
+  burst(player.body[0].x,player.body[0].y,'#00ffcc',20);
+  const drop=Math.floor(player.body.length*.7);
+  for(let i=0;i<drop;i++)if(player.body[i])spawnFood(player.body[i].x,player.body[i].y);
+  setTimeout(showGameOver,450);
+}
+
+function killAI(ai,killer){
+  if(!ai.alive||ai.respawnShield>0)return;
+  ai.alive=false;ai.score=0;
+  burst(ai.body[0].x,ai.body[0].y,ai.col.head,20);
+  if(killer===player){kills++;killsEl.textContent=kills;}
+  const drop=Math.floor(ai.body.length*.85);
+  for(let i=0;i<drop;i++)if(ai.body[i])spawnFood(ai.body[i].x,ai.body[i].y);
+  ai.respawn=30+rnd(0,18);
+}
+
+function respawnAI(ai){
+  const [sMin,sMax]=dcfg.aiStartSize;
+  const sz=rnd(sMin,sMax);
+  const p=freeCell();
+  ai.body=Array.from({length:sz},(_,i)=>({x:Math.max(0,p.x-i),y:p.y}));
+  ai.dir={x:1,y:0};ai.alive=true;ai.eatAnim=0;
+  ai.pw_shield=0;ai.pw_killer=0;ai.pw_speed=0;ai.pw_magnet=0;
+  ai.respawnShield=AI_RESPAWN_SHIELD;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAW
+// ═══════════════════════════════════════════════════════════════════
+function draw(){
+  ctx.fillStyle='#04040e';ctx.fillRect(0,0,W,H);
+  for(let x=0;x<COLS;x++)for(let y=0;y<ROWS;y++){
+    ctx.fillStyle=(x+y)%2===0?'#06061a':'#050514';ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+  }
+  // Portal beams
+  const seen=new Set();
+  powerups.forEach(p=>{
+    if(p.type==='portal'&&p.pair&&!seen.has(p.pair)){
+      seen.add(p);ctx.save();ctx.strokeStyle='#cc44ff33';ctx.lineWidth=1.5;ctx.setLineDash([4,7]);
+      ctx.shadowColor='#cc44ff';ctx.shadowBlur=8;
+      ctx.beginPath();ctx.moveTo(p.x*CELL+CELL/2,p.y*CELL+CELL/2);
+      ctx.lineTo(p.pair.x*CELL+CELL/2,p.pair.y*CELL+CELL/2);ctx.stroke();
+      ctx.setLineDash([]);ctx.restore();
+    }
+  });
+  foods.forEach(drawFood);
+  megaApples.forEach(drawMegaApple);
+  powerups.forEach(drawPowerup);
+  ais.forEach(ai=>{if(ai.alive)drawSnake(ai,false);});
+  if(player.alive)drawSnake(player,true);
+  // AI name tags
+  ais.forEach(ai=>{
+    if(!ai.alive)return;
+    const h=ai.body[0];
+    ctx.save();ctx.font=`${Math.max(4,CELL*.33)}px "Press Start 2P"`;ctx.textAlign='center';
+    ctx.fillStyle=ai.respawnShield>0?'#ffffff66':ai.col.head+'cc';
+    ctx.fillText(ai.name+(ai.respawnShield>0?' 🛡':''),h.x*CELL+CELL/2,h.y*CELL-3);ctx.restore();
+  });
+  particles.forEach(p=>{
+    ctx.save();ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=6;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill();ctx.restore();
+  });
+  if(player.eatAnim>0){ctx.fillStyle=`rgba(0,255,200,${player.eatAnim/10*.09})`;ctx.fillRect(0,0,W,H);}
+  if(player.pw_magnet>0&&player.alive){
+    const h=player.body[0];ctx.save();ctx.globalAlpha=.1+.06*Math.sin(tickCount*.22);
+    ctx.strokeStyle='#00ffcc';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(h.x*CELL+CELL/2,h.y*CELL+CELL/2,MAGNET_R*CELL,0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAW SNAKE
+// ═══════════════════════════════════════════════════════════════════
+function drawSnake(snake,isPlayer){
+  const len=snake.body.length;
+  const killer=isKiller(snake),speedy=snake.pw_speed>0,magnet=snake.pw_magnet>0;
+  const shld=isShielded(snake,isPlayer),respShld=!isPlayer&&snake.respawnShield>0;
+  const flicker=shld&&!respShld&&(Math.floor(tickCount/3)%2===0);
+  snake.body.forEach((seg,i)=>{
+    const t=i/(len-1||1);
+    let col;
+    if(isPlayer){
+      if(killer)       col=i===0?'#ff4400':lerp('#ff6622','#441100',t);
+      else if(shld)    col=i===0?'#88eeff':lerp('#44aaff','#001144',t);
+      else if(magnet)  col=i===0?'#00ffdd':lerp('#00ffaa','#003322',t);
+      else if(speedy)  col=i===0?'#ffff00':lerp('#ffcc00','#443300',t);
+      else             col=i===0?'#00ffcc':lerp('#00ddaa','#003322',t);
+    }else{
+      if(killer)            col=i===0?'#ff2200':lerp('#ff4400','#330000',t);
+      else if(shld||respShld)col=i===0?'#aaddff':lerp('#4488ff','#001133',t);
+      else if(magnet)       col=i===0?'#00eebb':lerp('#00cc99','#003322',t);
+      else if(speedy)       col=i===0?'#ffee00':lerp('#ddaa00','#332200',t);
+      else                  col=i===0?snake.col.head:lerp(snake.col.body,snake.col.dark,t);
+    }
+    const r=i===0?Math.max(2,CELL*.22):(i===len-1?1:Math.max(1,CELL*.12));
+    ctx.save();ctx.globalAlpha=flicker?.24:1;
+    const gc=killer?'#ff4400':shld||respShld?'#44aaff':magnet?'#00ffcc':speedy?'#ffee00':col;
+    if(i<3){ctx.shadowColor=gc;ctx.shadowBlur=isPlayer?18:10;}
+    rr(seg.x*CELL+1,seg.y*CELL+1,CELL-2,CELL-2,r);ctx.fillStyle=col;ctx.fill();
+    if(i===0){
+      const sh=ctx.createRadialGradient(seg.x*CELL+CELL*.3,seg.y*CELL+CELL*.25,CELL*.04,seg.x*CELL+CELL*.5,seg.y*CELL+CELL*.5,CELL*.6);
+      sh.addColorStop(0,'rgba(255,255,255,.25)');sh.addColorStop(1,'rgba(0,0,0,0)');
+      rr(seg.x*CELL+1,seg.y*CELL+1,CELL-2,CELL-2,r);ctx.fillStyle=sh;ctx.fill();
+      drawEyes(seg,snake.dir||{x:1,y:0});
+      if((shld&&!flicker)||killer||speedy||magnet||respShld){
+        const rc=killer?'#ff4400aa':shld?'#44aaffaa':magnet?'#00ffccaa':respShld?'#ffffff44':'#ffee00aa';
+        ctx.globalAlpha=(0.4+0.36*Math.sin(tickCount*.3))*(flicker?0:1);
+        ctx.strokeStyle=rc;ctx.lineWidth=2;ctx.shadowColor=rc;ctx.shadowBlur=14;
+        ctx.beginPath();ctx.arc(seg.x*CELL+CELL/2,seg.y*CELL+CELL/2,CELL*.78,0,Math.PI*2);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// EMOJI CACHE
+// ═══════════════════════════════════════════════════════════════════
+const EC={};
+function EC_(icon,sz){
+  const k=icon+'_'+sz;if(EC[k])return EC[k];
+  const c=document.createElement('canvas');c.width=sz;c.height=sz;
+  const x=c.getContext('2d');x.font=`${sz*.82}px serif`;x.textAlign='center';x.textBaseline='middle';
+  x.fillText(icon,sz/2,sz/2+1);EC[k]=c;return c;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAW FOOD
+// ═══════════════════════════════════════════════════════════════════
+const FG=['#ff2244','#ff8800','#aa44ff','#ff4400','#ff6600','#ff44aa','#ff8833','#44ccff'];
+function drawFood(f){
+  const cx=f.x*CELL+CELL/2,cy=f.y*CELL+CELL/2+Math.sin(f.bob||0)*1.3,sz=Math.max(8,CELL*.88);
+  ctx.save();
+  const gi=FOODS.findIndex(fd=>fd.type===f.type);
+  ctx.shadowColor=FG[gi]||'#ff2244';ctx.shadowBlur=f.pts>=4?13:7;
+  ctx.drawImage(EC_(f.icon,Math.ceil(sz*2)),cx-sz/2,cy-sz/2,sz,sz);
+  if(f.pts>=3||f.grow>0){
+    ctx.font=`bold ${Math.max(4,CELL*.27)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillStyle='#ffe066';ctx.shadowColor='#000';ctx.shadowBlur=3;
+    ctx.fillText(f.grow>0?`+${f.grow}sz`:'+'+f.pts,cx,cy-sz*.44);
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAW MEGA APPLE
+// ═══════════════════════════════════════════════════════════════════
+function drawMegaApple(ma){
+  const pulse=.75+.25*Math.sin(tickCount*.14+(ma.blocks[0]?.x||0));
+  ma.blocks.forEach(b=>{
+    const cx=b.x*CELL+CELL/2,cy=b.y*CELL+CELL/2+Math.sin(ma.bob||0)*1.8,sz=Math.max(9,CELL*.95);
+    ctx.save();
+    ctx.shadowColor='#44ff44';ctx.shadowBlur=16*pulse;
+    // Green glowing big apple block
+    rr(b.x*CELL+1,b.y*CELL+1,CELL-2,CELL-2,Math.max(2,CELL*.18));
+    ctx.fillStyle=`rgba(20,255,80,${.22*pulse})`;ctx.fill();
+    ctx.strokeStyle='#44ff88';ctx.lineWidth=1.8*pulse;ctx.stroke();
+    ctx.drawImage(EC_('🍏',Math.ceil(sz*2)),cx-sz/2,cy-sz/2,sz,sz);
+    ctx.font=`bold ${Math.max(4,CELL*.28)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillStyle='#44ff88';ctx.shadowColor='#000';ctx.shadowBlur=2;
+    ctx.fillText('+5',cx,cy-sz*.44);
+    ctx.restore();
+  });
+  // Draw connecting lines between blocks
+  if(ma.blocks.length>1){
+    ctx.save();ctx.strokeStyle='#44ff8844';ctx.lineWidth=2;ctx.setLineDash([3,4]);
+    for(let i=0;i<ma.blocks.length-1;i++){
+      ctx.beginPath();
+      ctx.moveTo(ma.blocks[i].x*CELL+CELL/2,ma.blocks[i].y*CELL+CELL/2);
+      ctx.lineTo(ma.blocks[i+1].x*CELL+CELL/2,ma.blocks[i+1].y*CELL+CELL/2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRAW POWERUP
+// ═══════════════════════════════════════════════════════════════════
+function drawPowerup(p){
+  const def=PU_TYPES[p.type];
+  const cx=p.x*CELL+CELL/2,cy=p.y*CELL+CELL/2+Math.sin(p.bob||0)*1.5;
+  const r=CELL/2-1,pulse=.68+.32*Math.sin(tickCount*.17+(p.x+p.y));
+  ctx.save();ctx.shadowColor=def.glow;ctx.shadowBlur=14*pulse;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle=def.color;ctx.lineWidth=2.3*pulse;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,r*.57,0,Math.PI*2);ctx.fillStyle=def.color+'44';ctx.fill();
+  ctx.strokeStyle=def.glow;ctx.lineWidth=1.3;
+  for(let i=0;i<3;i++){const a0=tickCount*.08+i*(Math.PI*2/3);ctx.beginPath();ctx.arc(cx,cy,r*.81,a0,a0+.7);ctx.stroke();}
+  const sz=Math.max(8,CELL*.76);ctx.globalAlpha=.88;
+  ctx.drawImage(EC_(def.icon,Math.ceil(sz*2)),cx-sz/2,cy-sz/2,sz,sz);ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════
+function drawEyes(seg,dir){
+  const es=CELL*.14,bx=seg.x*CELL,by=seg.y*CELL;
+  let pts;
+  if(dir.x!==0)pts=[[bx+CELL*(dir.x>0?.72:.28),by+CELL*.28],[bx+CELL*(dir.x>0?.72:.28),by+CELL*.72]];
+  else pts=[[bx+CELL*.28,by+CELL*(dir.y>0?.72:.28)],[bx+CELL*.72,by+CELL*(dir.y>0?.72:.28)]];
+  pts.forEach(([ex,ey])=>{
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,es*1.3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ex,ey,es,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(ex+es*.4,ey-es*.4,es*.35,0,Math.PI*2);ctx.fill();
+  });
+}
+function rr(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+function lerp(a,b,t){
+  const ah=parseInt(a.slice(1),16),bh=parseInt(b.slice(1),16);
+  const ar=(ah>>16)&255,ag=(ah>>8)&255,ab=ah&255,br=(bh>>16)&255,bg=(bh>>8)&255,bb=bh&255;
+  return `rgb(${Math.round(ar+(br-ar)*t)},${Math.round(ag+(bg-ag)*t)},${Math.round(ab+(bb-ab)*t)})`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME OVER / OVERLAY
+// ═══════════════════════════════════════════════════════════════════
+function showGameOver(){
+  clearInterval(loopId);state='over';
+  submitToGlobalLB(playerName,player.score,curDiff);
+  const entries=[{name:playerName,score:player.score,col:'#00ffcc'},...ais.map(ai=>({name:ai.name,score:ai.score||0,col:ai.col.head}))];
+  entries.sort((a,b)=>b.score-a.score);
+  const rank=entries.findIndex(e=>e.name===playerName)+1;
+  const rstr=rank===1?'🏆 CHAMPION!':rank===2?'🥈 2ND':rank===3?'🥉 3RD':`#${rank}`;
+  overlayEl.innerHTML=`
+    <h2>GAME OVER</h2>
+    <p class="statline">${rstr} · SCORE: ${player.score} · KILLS: ${kills}</p>
+    <p style="color:#555">Difficulty: <span style="color:${dcfg.color}">${dcfg.label}</span></p>
+    <div id="name-wrap"><div id="name-label">YOUR NAME</div>
+      <input id="name-input" maxlength="10" value="${playerName}" spellcheck="false" autocomplete="off"/></div>
+    <p style="color:#444;font-size:clamp(4px,.55vw,6px)">CHOOSE DIFFICULTY</p>
+    <div class="diff-grid">
+      ${Object.entries(DIFFS).map(([k,v])=>`
+        <button class="dbtn2 dc-${k} ${k===curDiff?'sel':''}" data-d="${k}" style="${k==='hardcore'?'grid-column:span 3;':''}">${v.label}</button>`).join('')}
+    </div>
+    <button class="go-btn" id="start-btn">▶ PLAY AGAIN</button>`;
+  setupOverlayUI();
+  overlayEl.classList.remove('hidden');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DIFFICULTY SELECT
+// ═══════════════════════════════════════════════════════════════════
+function setDiff(d){
+  curDiff=d;dcfg=DIFFS[d];
+  document.querySelectorAll('.dbtn2').forEach(b=>b.classList.toggle('sel',b.dataset.d===d));
+  diffBadge.textContent=dcfg.label;diffBadge.style.color=dcfg.color;diffBadge.style.borderColor=dcfg.color;
+  diffInfo.innerHTML=dcfg.desc.split('·').map(s=>`<span>• ${s.trim()}</span>`).join('<br>');
+  if(dcfg.borderKills)arenaBorder.classList.add('hc-border');else arenaBorder.classList.remove('hc-border');
+}
+
+function setupOverlayUI(){
+  document.querySelectorAll('.dbtn2').forEach(btn=>{btn.addEventListener('click',()=>setDiff(btn.dataset.d));});
+  const ni=document.getElementById('name-input');
+  if(ni){ni.value=playerName;ni.addEventListener('input',()=>{playerName=(ni.value.trim().toUpperCase()||'PLAYER').slice(0,10);});}
+  const sb=document.getElementById('start-btn');
+  if(sb)sb.addEventListener('click',()=>{
+    const ni2=document.getElementById('name-input');
+    if(ni2)playerName=(ni2.value.trim().toUpperCase()||'PLAYER').slice(0,10);
+    if(state==='idle'||state==='over')gameStart();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INPUT
+// ═══════════════════════════════════════════════════════════════════
+function setDir(dx,dy){
+  if(state!=='playing')return;
+  if(dx!==0&&player.dir.x===0)player.nextDir={x:dx,y:0};
+  if(dy!==0&&player.dir.y===0)player.nextDir={x:0,y:dy};
+}
+function handleAction(){
+  if(state==='idle'||state==='over')gameStart();
+  else if(state==='playing')pause();
+  else if(state==='paused')resume();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key===' '){e.preventDefault();handleAction();return;}
+  if(state!=='playing')return;
+  const k=e.key;
+  if(k==='ArrowUp'||k==='w'||k==='W')setDir(0,-1);
+  if(k==='ArrowDown'||k==='s'||k==='S')setDir(0,1);
+  if(k==='ArrowLeft'||k==='a'||k==='A')setDir(-1,0);
+  if(k==='ArrowRight'||k==='d'||k==='D')setDir(1,0);
+});
+function btnPress(id,cb){
+  const el=document.getElementById(id);if(!el)return;
+  const on=e=>{e.preventDefault();el.classList.add('pressed');cb();};
+  const off=()=>el.classList.remove('pressed');
+  el.addEventListener('touchstart',on,{passive:false});el.addEventListener('mousedown',on);
+  el.addEventListener('touchend',off);el.addEventListener('mouseup',off);
+}
+btnPress('btn-up',()=>setDir(0,-1));btnPress('btn-down',()=>setDir(0,1));
+btnPress('btn-left',()=>setDir(-1,0));btnPress('btn-right',()=>setDir(1,0));
+btnPress('btn-pause',()=>handleAction());
+let tx,ty;
+canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<8&&Math.abs(dy)<8){handleAction();return;}
+  if(state!=='playing')return;
+  if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1);
+},{passive:true});
+
+// ═══════════════════════════════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════════════════════════════
+function gameStart(){
+  clearInterval(loopId);initGame();state='playing';
+  player.immortal=IMMORTAL_T;
+  overlayEl.classList.add('hidden');
+  loopId=setInterval(step,TICK);
+}
+function pause(){
+  state='paused';
+  overlayEl.innerHTML='<h2>PAUSED</h2><p class="flash">SPACE / CLICK TO RESUME</p>';
+  overlayEl.classList.remove('hidden');
+  overlayEl.addEventListener('click',()=>{if(state==='paused')resume();},{once:true});
+}
+function resume(){state='playing';overlayEl.classList.add('hidden');}
+
+// BOOT
+setDiff('veryez');
+setupOverlayUI();
+renderGlobalLB('');
+initGame();draw();
+</script>
+</body>
+</html>
